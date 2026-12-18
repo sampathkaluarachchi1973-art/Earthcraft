@@ -1,0 +1,6 @@
+{
+  "name": "EARTHCRAFT",
+  "description": "EARTHCRAFT planetary engineering and ecological design platform developed by RK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDivision(division) {
+      return division in ['BIOME_ARCHITECT', 'HYDRO_GRID_LEAD', 'GEO_ANALYST', 'ORBITAL_TELEMETRY'];
+    }
+
+    function isValidBiomeType(biomeType) {
+      return biomeType in ['TERRARIUM', 'HYDRO_ARRAY', 'SOLAR_CANOPY', 'ALPINE_DOME', 'OCEAN_REEF'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['SIMULATING', 'ACTIVE', 'DEPLOYED'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.callsign is string &&
+             data.callsign.size() >= 2 &&
+             data.callsign.size() <= 40 &&
+             data.division is string &&
+             isValidDivision(data.division) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidEarthcraftProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 2 &&
+             data.title.size() <= 60 &&
+             data.sector is string &&
+             data.sector.size() >= 2 &&
+             data.sector.size() <= 40 &&
+             data.biomeType is string &&
+             isValidBiomeType(data.biomeType) &&
+             data.elevationMeters is int &&
+             data.elevationMeters >= 0 &&
+             data.elevationMeters <= 9000 &&
+             data.hydrationPercent is int &&
+             data.hydrationPercent >= 0 &&
+             data.hydrationPercent <= 100 &&
+             data.carbonOffsetTons is int &&
+             data.carbonOffsetTons >= 0 &&
+             data.carbonOffsetTons <= 50000 &&
+             data.status is string &&
+             isValidStatus(data.status) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'callsign', 'division', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'callsign', 'division', 'email', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['callsign', 'division', 'email', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'sector', 'biomeType',
+                           'elevationMeters', 'hydrationPercent', 'carbonOffsetTons',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'sector', 'biomeType',
+                           'elevationMeters', 'hydrationPercent', 'carbonOffsetTons',
+                           'status', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEarthcraftProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(projectId) &&
+                         isValidEarthcraftProject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'sector', 'biomeType', 'elevationMeters',
+                             'hydrationPercent', 'carbonOffsetTons', 'status',
+                             'notes', 'updatedAt'
+                           ]) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rk_deep_navy">#FF071124</color>
+    <color name="rk_elevated_navy">#FF0D1C36</color>
+    <color name="rk_electric_turquoise">#FF00E5FF</color>
+    <color name="rk_crisp_white">#FFF4F8FF</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated EARTHCRAFT operator profile created during registration or sign-in.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the operator."
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Operator display callsign or name (2-40 chars)."
+        },
+        "division": {
+          "type": "string",
+          "enum": [
+            "BIOME_ARCHITECT",
+            "HYDRO_GRID_LEAD",
+            "GEO_ANALYST",
+            "ORBITAL_TELEMETRY"
+          ],
+          "description": "Operator engineering division within EARTHCRAFT."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional operator email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "callsign", "division", "createdAt", "updatedAt"]
+    },
+    "EarthcraftProject": {
+      "title": "EarthcraftProject",
+      "description": "Planetary terrain and ecological engineering blueprint crafted in EARTHCRAFT.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Blueprint project name (2-60 chars)."
+        },
+        "sector": {
+          "type": "string",
+          "description": "Planetary sector coordinates or zone label (2-40 chars)."
+        },
+        "biomeType": {
+          "type": "string",
+          "enum": [
+            "TERRARIUM",
+            "HYDRO_ARRAY",
+            "SOLAR_CANOPY",
+            "ALPINE_DOME",
+            "OCEAN_REEF"
+          ],
+          "description": "Ecological biome category."
+        },
+        "elevationMeters": {
+          "type": "integer",
+          "description": "Target elevation in meters (0-9000)."
+        },
+        "hydrationPercent": {
+          "type": "integer",
+          "description": "Target hydration percentage (0-100)."
+        },
+        "carbonOffsetTons": {
+          "type": "integer",
+          "description": "Projected annual carbon offset in metric tons (0-50000)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SIMULATING", "ACTIVE", "DEPLOYED"],
+          "description": "Operational lifecycle state."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional engineering notes (0-300 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sector",
+        "biomeType",
+        "elevationMeters",
+        "hydrationPercent",
+        "carbonOffsetTons",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private operator profile document keyed by authenticated user UID."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/EarthcraftProject" },
+      "description": "User-scoped EARTHCRAFT planetary engineering blueprints."
+    }
+  }
+}
